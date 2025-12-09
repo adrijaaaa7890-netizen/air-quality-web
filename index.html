@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Air Quality & Home Control</title>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+  <style>
+    body {font-family: Arial; text-align:center; background:#f0f2f5; padding:20px;}
+    h1 {color:#2c3e50;}
+    .card {background:white; margin:20px auto; padding:20px; border-radius:15px; max-width:500px; box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+    button {padding:15px 30px; margin:10px; font-size:18px; border:none; border-radius:10px; cursor:pointer;}
+    .on {background:#27ae60; color:white;}
+    .off {background:#c0392b; color:white;}
+    .value {font-size:24px; font-weight:bold;}
+  </style>
+</head>
+<body>
+  <h1>Air Quality & Home Control</h1>
+  
+  <div class="card">
+    <p>Temperature: <span id="temp" class="value">—</span> °C</p>
+    <p>Humidity: <span id="hum" class="value">—</span> %</p>
+    <p>Air Quality: <span id="gas" class="value">—</span></p>
+    <p id="status">Loading...</p>
+  </div>
+
+  <div class="card">
+    <h2>Fan / Relay Control</h2>
+    <button class="on" onclick="control(1)">TURN ON</button>
+    <button class="off" onclick="control(0)">TURN OFF</button>
+    <p>Current: <strong id="relay">—</strong></p>
+  </div>
+
+<script>
+// CHANGE THESE 3 LINES ONLY
+const BLYNK_TOKEN = "kKRMDBh757i3NLQL2V6ta5xP0AU8eyYv";
+const CHANNEL_ID  = "YOUR_CHANNEL_NUMBER";        // Example: 2345678
+const READ_KEY    = "YOUR_THINGSPEAK_READ_KEY";   // From ThingSpeak → API Keys
+// ===============================================
+
+const BLYNK_URL = `https://blynk.cloud/external/api/get?token=${BLYNK_TOKEN}&v0&v1&v2&v3`;
+
+function updateData() {
+  axios.get(BLYNK_URL).then(res => {
+    document.getElementById("temp").innerText = res.data[0] || 0;
+    document.getElementById("hum").innerText  = res.data[1] || 0;
+    document.getElementById("gas").innerText  = res.data[2] || 0;
+    const relayState = res.data[3] || 0;
+    document.getElementById("relay").innerText = relayState ? "ON" : "OFF";
+    document.getElementById("status").innerText = relayState && res.data[2] > 120 ? "Bad Air!!!" : "Fresh Air";
+    document.getElementById("status").style.color = res.data[2] > 120 ? "red" : "green";
+  });
+}
+
+function control(value) {
+  axios.get(`https://blynk.cloud/external/api/update?token=${BLYNK_TOKEN}&v3=${value}`);
+  setTimeout(updateData, 1000);
+}
+
+// Update every 8 seconds
+updateData();
+setInterval(updateData, 8000);
+</script>
+</body>
+</html>
